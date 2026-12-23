@@ -2,22 +2,24 @@
   "name": "وصال للعطور",
   "short_name": "وصال",
   "description": "منيو العطور الإلكتروني",
-  "start_url": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#100b08",
   "theme_color": "#100b08",
   "icons": [
     {
-      "src": "https://raw.githubusercontent.com/ahmedeid201325-source/WESAL-Perfumes-/main/icon.png",
+      "src": "./icon.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "https://raw.githubusercontent.com/ahmedeid201325-source/WESAL-Perfumes-/main/icon.png",
+      "src": "./icon.png",
       "sizes": "512x512",
       "type": "image/png"
     }
   ]
 }
+
 
 
