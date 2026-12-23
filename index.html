@@ -114,26 +114,27 @@ function setCategory(cat){category=cat;document.querySelectorAll(".tab").forEach
 function render(){const q=$("search").value.trim().toLocaleLowerCase("ar");const list=products.filter(p=>(category==="الكل"||(category==="عروض"?p.offer:p.cat===category))&&p.name.toLocaleLowerCase("ar").includes(q));$("count").textContent=list.length+" صنف";if(!list.length){$("menu").innerHTML='<div class="empty">لا توجد أصناف في هذا القسم حاليًا.</div>';return;}
 $("menu").innerHTML=list.map(p=>`<article class="card ${p.offer?"offer":""}"><div class="cardhead"><div class="pname">${esc(p.name)} ${p.offer?'<span class="offerTag">عرض</span>':""}</div><span class="tag">${esc(p.cat)}</span></div>${p.prices.map((pr,i)=>{let k=p.id+"_"+i,n=cart[k]?.qty||0;return `<div class="sizeRow"><div><span class="sizeLabel">${esc(pr.size)}</span>${pr.oldPrice?`<span class="old">${pr.oldPrice} ج</span>`:""}<span class="price">${pr.price} ج</span></div><div class="qty"><button data-k="${k}" data-d="1" aria-label="إضافة">+</button><span class="qtynum">${n}</span><button data-k="${k}" data-d="-1" aria-label="حذف قطعة">−</button></div></div>`}).join("")}</article>`).join("");}
 function updateCart() {
-  const list = Object.values(cart);
+  let list = Object.values(cart);
   let total = 0;
   let msg = "السلام عليكم، أريد طلب هذه العطور من وصال للعطور:\n\n";
 
-  let countsNeeded = {
+  let counts = {
     "حريمي": { "50 مل": 0, "100 مل": 0 },
     "رجالي": { "50 مل": 0, "100 مل": 0 },
-    "شرقي": { "50 مل": 0, "100 مل": 0 }
+    "شرقي": { "50 مل": 0, "100 مل": 0 },
+    "خاص": { "50 مل": 0, "100 مل": 0 }
   };
 
   list.forEach(x => {
     msg += `• ${x.name} (${x.cat}) - ${x.size} × ${x.qty}\n`;
-    if (countsNeeded[x.cat] && countsNeeded[x.cat][x.size] !== undefined) {
-      countsNeeded[x.cat][x.size] += x.qty;
+    if (counts[x.cat] && counts[x.cat][x.size] !== undefined) {
+      counts[x.cat][x.size] += x.qty;
     }
   });
 
   ["رجالي", "حريمي"].forEach(cat => {
-    let q50 = countsNeeded[cat]["50 مل"];
-    let q100 = countsNeeded[cat]["100 مل"];
+    let q50 = counts[cat]["50 مل"];
+    let q100 = counts[cat]["100 مل"];
 
     while (q100 >= 2 && q50 >= 1) {
       total += 1000;
@@ -153,20 +154,22 @@ function updateCart() {
     total += q50 * 300;
   });
 
-  let eq50 = countsNeeded["شرقي"]["50 مل"];
-  let eq100 = countsNeeded["شرقي"]["100 مل"];
+  ["شرقي", "خاص"].forEach(cat => {
+    let q50 = counts[cat]["50 مل"];
+    let q100 = counts[cat]["100 مل"];
 
-  while (eq100 >= 2) {
-    total += 1200;
-    eq100 -= 2;
-  }
-  while (eq50 >= 2) {
-    total += 700;
-    eq50 -= 2;
-  }
+    while (q100 >= 2) {
+      total += 1200;
+      q100 -= 2;
+    }
+    while (q50 >= 2) {
+      total += 700;
+      q50 -= 2;
+    }
 
-  total += eq100 * 850;
-  total += eq50 * 500;
+    total += q100 * 850;
+    total += q50 * 500;
+  });
 
   $("itemsCount").textContent = list.reduce((a, b) => a + b.qty, 0) + " قطعة";
   $("total").textContent = total.toLocaleString("en-US");
@@ -177,6 +180,7 @@ function updateCart() {
   let encodedMsg = encodeURIComponent(msgFinal);
   $("order").onclick = () => window.open(`https://wa.me/201094722441?text=${encodedMsg}`, "_blank");
 }
+
 
 
 $("changePin").onclick=()=>{let p=prompt("اكتب كلمة المرور الجديدة (4 أحرف/أرقام على الأقل):");if(p===null)return;if(p.length<4){alert("كلمة المرور قصيرة.");return;}localStorage.setItem(PIN_KEY,p);alert("تم تغيير كلمة المرور على هذا الجهاز.");};
