@@ -113,23 +113,72 @@ const $=id=>document.getElementById(id);
 function setCategory(cat){category=cat;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.cat===cat));$("sectionTitle").textContent=cat==="الكل"?"جميع العطور":cat==="عروض"?"العروض":"قسم: "+cat;render();}
 function render(){const q=$("search").value.trim().toLocaleLowerCase("ar");const list=products.filter(p=>(category==="الكل"||(category==="عروض"?p.offer:p.cat===category))&&p.name.toLocaleLowerCase("ar").includes(q));$("count").textContent=list.length+" صنف";if(!list.length){$("menu").innerHTML='<div class="empty">لا توجد أصناف في هذا القسم حاليًا.</div>';return;}
 $("menu").innerHTML=list.map(p=>`<article class="card ${p.offer?"offer":""}"><div class="cardhead"><div class="pname">${esc(p.name)} ${p.offer?'<span class="offerTag">عرض</span>':""}</div><span class="tag">${esc(p.cat)}</span></div>${p.prices.map((pr,i)=>{let k=p.id+"_"+i,n=cart[k]?.qty||0;return `<div class="sizeRow"><div><span class="sizeLabel">${esc(pr.size)}</span>${pr.oldPrice?`<span class="old">${pr.oldPrice} ج</span>`:""}<span class="price">${pr.price} ج</span></div><div class="qty"><button data-k="${k}" data-d="1" aria-label="إضافة">+</button><span class="qtynum">${n}</span><button data-k="${k}" data-d="-1" aria-label="حذف قطعة">−</button></div></div>`}).join("")}</article>`).join("");}
-function updateCart(){let n=0,t=0;Object.values(cart).forEach(x=>{n+=x.qty;t+=x.qty*x.price});$("itemsCount").textContent=n;$("total").textContent=t.toLocaleString("en-US");$("order").disabled=!n;}
-$("tabs").addEventListener("click",e=>{let b=e.target.closest("[data-cat]");if(b)setCategory(b.dataset.cat)});$("search").addEventListener("input",render);
-$("menu").addEventListener("click",e=>{let b=e.target.closest("button[data-k]");if(!b)return;let [id,idx]=b.dataset.k.split("_"),p=products.find(x=>x.id===id),pr=p?.prices[+idx];if(!pr)return;let k=b.dataset.k;if(!cart[k])cart[k]={name:p.name,cat:p.cat,size:pr.size,price:pr.price,qty:0};cart[k].qty+=+b.dataset.d;if(cart[k].qty<=0)delete cart[k];render();updateCart();});
-$("order").onclick=()=>{let arr=Object.values(cart);if(!arr.length)return;let total=0,msg="السلام عليكم، أريد طلب هذه العطور من وصال للعطور:\\n\\n";arr.forEach(x=>{let sub=x.qty*x.price;total+=sub;msg+=`• ${x.name} (${x.cat}) - ${x.size} × ${x.qty} = ${sub} جنيه\\n`});msg+=`\\nالإجمالي: ${total} جنيه`;window.open("https://wa.me/201094722441?text="+encodeURIComponent(msg),"_blank");};
-function show(id){$(id).classList.add("show")}function hide(id){$(id).classList.remove("show")}
-$("adminOpen").onclick=()=>{ $("pin").value="";show("loginModal");};
-document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>hide(b.dataset.close));
-$("loginBtn").onclick=()=>{let saved=localStorage.getItem(PIN_KEY)||"1234";if($("pin").value===saved){hide("loginModal");refreshAdmin();show("adminModal");}else alert("كلمة المرور غير صحيحة");};
-function resetForm(){editingId=null;$("pname").value="";$("pcat").value="حريمي";$("psize").value="30 مل";$("pprice").value="";$("pold").value="";$("pisOffer").checked=false;$("saveProduct").textContent="إضافة العطر";}
-$("resetForm").onclick=resetForm;
-$("saveProduct").onclick=()=>{let name=$("pname").value.trim(),price=Number($("pprice").value),old=$("pold").value===""?null:Number($("pold").value);if(!name||!Number.isFinite(price)||price<=0){alert("اكتب اسم العطر وسعرًا صحيحًا.");return;}if(old!==null&&(!Number.isFinite(old)||old<=price)){alert("السعر قبل الخصم يجب أن يكون أكبر من السعر الحالي.");return;}
-let existing=editingId?products.find(p=>p.id===editingId):null;if(existing){existing.name=name;existing.cat=$("pcat").value;existing.offer=$("pisOffer").checked;let pr=existing.prices.find(x=>x.size===$("psize").value);if(pr){pr.price=price;pr.oldPrice=old;}else existing.prices.push({size:$("psize").value,price,oldPrice:old});}
-else products.push({id:"p"+Date.now()+Math.random().toString(16).slice(2,6),name,cat:$("pcat").value,offer:$("pisOffer").checked,prices:[{size:$("psize").value,price,oldPrice:old}]});
-persist();resetForm();render();refreshAdmin();alert("تم حفظ المنتج.");};
-function refreshAdmin(){$("adminList").innerHTML=products.map(p=>`<div class="adminitem"><span>${esc(p.name)} – ${esc(p.cat)} ${p.offer?"🔥 عرض":""}</span><span><button class="smallbtn" data-edit="${p.id}">تعديل</button> <button class="smallbtn" data-del="${p.id}">حذف</button></span></div>`).join("")||"لا توجد منتجات.";$("offersList").innerHTML=products.map(p=>`<div class="adminitem"><span>${esc(p.name)} – ${esc(p.cat)}</span><button class="smallbtn" style="${p.offer?'border-color:#d8b45a;color:#f2d98b;background:#302213':''}" data-offer-toggle="${p.id}">${p.offer?"إزالة من العروض":"إضافة للعروض"}</button></div>`).join("")||"لا توجد منتجات.";}
-$("offersList").onclick=e=>{let b=e.target.closest("[data-offer-toggle]");if(!b)return;let p=products.find(x=>x.id===b.dataset.offerToggle);if(!p)return;p.offer=!p.offer;persist();render();refreshAdmin();};
-$("adminList").onclick=e=>{let d=e.target.closest("[data-del]"),ed=e.target.closest("[data-edit]");if(d){let p=products.find(x=>x.id===d.dataset.del);if(p&&confirm("حذف "+p.name+"؟")){products=products.filter(x=>x.id!==p.id);persist();render();refreshAdmin();}}if(ed){let p=products.find(x=>x.id===ed.dataset.edit);if(!p)return;editingId=p.id;$("pname").value=p.name;$("pcat").value=p.cat;$("pisOffer").checked=!!p.offer;$("psize").value=p.prices[0]?.size||"30 مل";$("pprice").value=p.prices[0]?.price||"";$("pold").value=p.prices[0]?.oldPrice||"";$("saveProduct").textContent="حفظ التعديل";window.scrollTo({top:0,behavior:"smooth"});}};
+function function updateCart() {
+  const list = Object.values(cart);
+  let total = 0;
+  let msg = "السلام عليكم، أريد طلب هذه العطور من وصال للعطور:\n\n";
+
+  let countsNeeded = {
+    "حريمي": { "50 مل": 0, "100 مل": 0 },
+    "رجالي": { "50 مل": 0, "100 مل": 0 },
+    "شرقي": { "50 مل": 0, "100 مل": 0 }
+  };
+
+  list.forEach(x => {
+    msg += `• ${x.name} (${x.cat}) - ${x.size} × ${x.qty}\n`;
+    if (countsNeeded[x.cat] && countsNeeded[x.cat][x.size] !== undefined) {
+      countsNeeded[x.cat][x.size] += x.qty;
+    }
+  });
+
+  ["رجالي", "حريمي"].forEach(cat => {
+    let q50 = countsNeeded[cat]["50 مل"];
+    let q100 = countsNeeded[cat]["100 مل"];
+
+    while (q100 >= 2 && q50 >= 1) {
+      total += 1000;
+      q100 -= 2;
+      q50 -= 1;
+    }
+    while (q100 >= 2) {
+      total += 800;
+      q100 -= 2;
+    }
+    while (q50 >= 2) {
+      total += 500;
+      q50 -= 2;
+    }
+
+    total += q100 * 500;
+    total += q50 * 300;
+  });
+
+  let eq50 = countsNeeded["شرقي"]["50 مل"];
+  let eq100 = countsNeeded["شرقي"]["100 مل"];
+
+  while (eq100 >= 2) {
+    total += 1200;
+    eq100 -= 2;
+  }
+  while (eq50 >= 2) {
+    total += 700;
+    eq50 -= 2;
+  }
+
+  total += eq100 * 850;
+  total += eq50 * 500;
+
+  $("#itemsCount").textContent = list.reduce((a, b) => a + b.qty, 0) + " قطعة";
+  $("#total").textContent = total.toLocaleString("en-US");
+  $("#menu").classList.toggle("has-cart", list.length > 0);
+  $("#order").disabled = list.length === 0;
+
+  let msgFinal = msg + "\nالإجمالي: " + total.toLocaleString("en-US") + " جنيه";
+  let encodedMsg = encodeURIComponent(msgFinal);
+  $("#order").onclick = () => window.open(`https://wa.me/201094722441?text=${encodedMsg}`, "_blank");
+}
+
+
 $("changePin").onclick=()=>{let p=prompt("اكتب كلمة المرور الجديدة (4 أحرف/أرقام على الأقل):");if(p===null)return;if(p.length<4){alert("كلمة المرور قصيرة.");return;}localStorage.setItem(PIN_KEY,p);alert("تم تغيير كلمة المرور على هذا الجهاز.");};
 $("exportData").onclick=()=>{let blob=new Blob([JSON.stringify(products,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="wesal-menu-backup.json";a.click();URL.revokeObjectURL(a.href);};
 $("importData").onclick=()=>$("importFile").click();$("importFile").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());if(!Array.isArray(data)||!data.every(p=>p.name&&p.cat&&Array.isArray(p.prices)))throw Error();products=data;persist();render();refreshAdmin();alert("تم استيراد المنيو.");}catch(err){alert("ملف النسخة الاحتياطية غير صالح.");}e.target.value="";};
