@@ -168,14 +168,14 @@ function updateCart() {
   total += eq100 * 850;
   total += eq50 * 500;
 
-  $("#itemsCount").textContent = list.reduce((a, b) => a + b.qty, 0) + " قطعة";
-  $("#total").textContent = total.toLocaleString("en-US");
-  $("#menu").classList.toggle("has-cart", list.length > 0);
-  $("#order").disabled = list.length === 0;
+  $("itemsCount").textContent = list.reduce((a, b) => a + b.qty, 0) + " قطعة";
+  $("total").textContent = total.toLocaleString("en-US");
+  $("menu").classList.toggle("has-cart", list.length > 0);
+  $("order").disabled = list.length === 0;
 
   let msgFinal = msg + "\nالإجمالي: " + total.toLocaleString("en-US") + " جنيه";
   let encodedMsg = encodeURIComponent(msgFinal);
-  $("#order").onclick = () => window.open(`https://wa.me/201094722441?text=${encodedMsg}`, "_blank");
+  $("order").onclick = () => window.open(`https://wa.me/201094722441?text=${encodedMsg}`, "_blank");
 }
 
 
